@@ -1,0 +1,1225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Polymarket Demo Bot</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=JetBrains+Mono:ital,wght@0,300;0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:         #04060d;
+    --bg1:        #080c18;
+    --bg2:        #0c1220;
+    --bg3:        #111827;
+    --border:     #1a2640;
+    --border2:    #243350;
+    --text:       #c8d8f0;
+    --text-dim:   #4a6080;
+    --text-bright:#e8f0ff;
+    --green:      #00ff88;
+    --green-dim:  #004422;
+    --red:        #ff3355;
+    --red-dim:    #440011;
+    --cyan:       #00d4ff;
+    --yellow:     #ffd700;
+    --btc:        #f7931a;
+    --eth:        #627eea;
+    --sol:        #9945ff;
+    --win:        #00ff88;
+    --loss:       #ff3355;
+    --skip:       #4a6080;
+    --glow-green: 0 0 12px #00ff8866, 0 0 24px #00ff8833;
+    --glow-red:   0 0 12px #ff335566, 0 0 24px #ff335533;
+    --glow-cyan:  0 0 12px #00d4ff55;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    min-height: 100vh;
+    overflow-x: hidden;
+    background-image:
+      radial-gradient(ellipse 80% 60% at 50% -10%, #0a1530 0%, transparent 70%),
+      repeating-linear-gradient(0deg, transparent, transparent 39px, #0d1a2d22 40px),
+      repeating-linear-gradient(90deg, transparent, transparent 39px, #0d1a2d22 40px);
+  }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: var(--bg1); }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+  /* ── HEADER ── */
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 24px;
+    border-bottom: 1px solid var(--border);
+    background: linear-gradient(180deg, #0a1020 0%, #04060d 100%);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    gap: 12px;
+  }
+
+  .header-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .logo-dot {
+    width: 10px; height: 10px;
+    background: var(--green);
+    border-radius: 50%;
+    box-shadow: var(--glow-green);
+    animation: pulse-dot 1.8s ease-in-out infinite;
+  }
+  @keyframes pulse-dot {
+    0%,100% { opacity: 1; transform: scale(1); }
+    50%      { opacity: 0.5; transform: scale(0.8); }
+  }
+
+  .brand-title {
+    font-family: 'Orbitron', monospace;
+    font-weight: 900;
+    font-size: 15px;
+    letter-spacing: 3px;
+    color: var(--text-bright);
+    text-transform: uppercase;
+  }
+  .brand-sub {
+    font-size: 9px;
+    color: var(--text-dim);
+    letter-spacing: 2px;
+    margin-top: 1px;
+  }
+
+  .header-stats {
+    display: flex;
+    gap: 20px;
+    align-items: center;
+  }
+
+  .hstat {
+    text-align: right;
+  }
+  .hstat-label {
+    font-size: 9px;
+    letter-spacing: 1.5px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+  }
+  .hstat-value {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text-bright);
+    letter-spacing: 1px;
+    line-height: 1.2;
+  }
+  .hstat-value.pos { color: var(--green); text-shadow: var(--glow-green); }
+  .hstat-value.neg { color: var(--red);   text-shadow: var(--glow-red);   }
+
+  .live-badge {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: #001a0d;
+    border: 1px solid var(--green);
+    border-radius: 20px;
+    padding: 4px 12px;
+    font-family: 'Orbitron', monospace;
+    font-size: 9px;
+    letter-spacing: 2px;
+    color: var(--green);
+    box-shadow: var(--glow-green);
+  }
+  .live-badge .dot {
+    width: 6px; height: 6px;
+    background: var(--green);
+    border-radius: 50%;
+    animation: pulse-dot 1s ease-in-out infinite;
+  }
+
+  /* ── MATH BAR ── */
+  .math-bar {
+    display: flex;
+    justify-content: center;
+    gap: 0;
+    background: var(--bg1);
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+  }
+  .math-item {
+    padding: 8px 20px;
+    border-right: 1px solid var(--border);
+    text-align: center;
+    white-space: nowrap;
+  }
+  .math-item:last-child { border-right: none; }
+  .math-label {
+    font-size: 9px;
+    color: var(--text-dim);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin-bottom: 2px;
+  }
+  .math-value {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--cyan);
+  }
+  .math-value.green { color: var(--green); }
+  .math-value.yellow { color: var(--yellow); }
+
+  /* ── MAIN GRID ── */
+  .main {
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .markets-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+  }
+
+  /* ── MARKET CARD ── */
+  .card {
+    background: var(--bg1);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: border-color 0.3s;
+    position: relative;
+  }
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+  }
+  .card.btc::before { background: linear-gradient(90deg, transparent, var(--btc), transparent); }
+  .card.eth::before { background: linear-gradient(90deg, transparent, var(--eth), transparent); }
+  .card.sol::before { background: linear-gradient(90deg, transparent, var(--sol), transparent); }
+
+  .card.state-WIN    { border-color: var(--green); box-shadow: 0 0 20px #00ff8822; }
+  .card.state-LONG_YES,
+  .card.state-LONG_NO { border-color: var(--yellow); box-shadow: 0 0 15px #ffd70015; }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 14px 8px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .pair-info {}
+  .pair-symbol {
+    font-family: 'Orbitron', monospace;
+    font-size: 17px;
+    font-weight: 900;
+    letter-spacing: 2px;
+  }
+  .pair-market {
+    font-size: 9px;
+    color: var(--text-dim);
+    margin-top: 2px;
+    max-width: 180px;
+    line-height: 1.4;
+  }
+
+  .card-header-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 5px;
+  }
+
+  .state-badge {
+    font-family: 'Orbitron', monospace;
+    font-size: 9px;
+    letter-spacing: 1.5px;
+    padding: 3px 9px;
+    border-radius: 20px;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+  .state-SEARCHING { background: #0d1a2d; color: var(--cyan);   border: 1px solid #1a3a60; }
+  .state-LONG_YES  { background: #1a1a00; color: var(--yellow); border: 1px solid #4a4a00; }
+  .state-LONG_NO   { background: #1a1a00; color: var(--yellow); border: 1px solid #4a4a00; }
+  .state-WIN       { background: var(--green-dim); color: var(--green); border: 1px solid var(--green); box-shadow: var(--glow-green); }
+  .state-EXPIRED   { background: #1a0a0a; color: var(--text-dim); border: 1px solid var(--border); }
+
+  /* ── CHART ── */
+  .chart-wrap {
+    padding: 10px 14px 6px;
+    position: relative;
+  }
+  .chart-wrap canvas {
+    width: 100%;
+    height: 72px;
+    display: block;
+  }
+
+  /* ── PRICE BOARD ── */
+  .price-board {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1px;
+    background: var(--border);
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+  .price-cell {
+    background: var(--bg1);
+    padding: 10px 14px;
+  }
+  .price-cell-label {
+    font-size: 9px;
+    letter-spacing: 1.5px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+  .price-main {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    line-height: 1;
+  }
+  .price-main.yes { color: var(--green); }
+  .price-main.no  { color: var(--red);   }
+  .price-main.yes.down { color: #00cc66; }
+  .price-main.no.up    { color: #cc2244; }
+
+  .price-change {
+    font-size: 10px;
+    margin-top: 2px;
+    font-weight: 600;
+  }
+  .price-change.pos { color: var(--green); }
+  .price-change.neg { color: var(--red); }
+
+  .bid-ask {
+    display: flex;
+    gap: 8px;
+    margin-top: 4px;
+  }
+  .bid-ask span {
+    font-size: 10px;
+    color: var(--text-dim);
+  }
+  .bid-ask .bid { color: #00cc66; }
+  .bid-ask .ask { color: #cc3344; }
+
+  /* ── COUNTDOWN ── */
+  .countdown-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .win-num {
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 1px;
+  }
+  .win-num span { color: var(--text); font-weight: 600; }
+
+  .timer-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .timer-svg { width: 36px; height: 36px; }
+  .timer-bg { fill: none; stroke: var(--border2); stroke-width: 3; }
+  .timer-arc { fill: none; stroke-width: 3; stroke-linecap: round; transition: stroke-dashoffset 1s linear; }
+  .timer-text {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 700;
+    fill: var(--text-bright);
+  }
+
+  .window-progress {
+    flex: 1;
+    height: 3px;
+    background: var(--border2);
+    border-radius: 2px;
+    margin: 0 8px;
+    overflow: hidden;
+  }
+  .window-progress-fill {
+    height: 100%;
+    border-radius: 2px;
+    transition: width 1s linear;
+  }
+
+  /* ── ORDERS ── */
+  .orders-section {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .section-title {
+    font-size: 9px;
+    letter-spacing: 2px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .order-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 5px 0;
+    border-bottom: 1px solid #0c1524;
+  }
+  .order-row:last-child { border-bottom: none; }
+  .order-label {
+    font-size: 10px;
+    color: var(--text-dim);
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .order-label .side-tag {
+    font-size: 9px;
+    font-weight: 700;
+    padding: 1px 5px;
+    border-radius: 3px;
+    letter-spacing: 0.5px;
+  }
+  .side-yes { background: #003322; color: var(--green); }
+  .side-no  { background: #330011; color: var(--red); }
+  .side-tp  { background: #1a1500; color: var(--yellow); }
+
+  .order-price {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--cyan);
+    letter-spacing: 0.5px;
+  }
+  .order-qty { font-size: 10px; color: var(--text-dim); }
+
+  .order-status {
+    font-size: 9px;
+    letter-spacing: 1px;
+    padding: 2px 7px;
+    border-radius: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+  .status-OPEN      { background: #061830; color: var(--cyan); border: 1px solid #1a3a60; }
+  .status-FILLED    { background: var(--green-dim); color: var(--green); border: 1px solid #004422; }
+  .status-CANCELLED { background: #1a0a0a; color: #553333; border: 1px solid #330011; }
+
+  /* ── PNL / STATS ── */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1px;
+    background: var(--border);
+    border-top: 1px solid var(--border);
+  }
+  .stat-cell {
+    background: var(--bg2);
+    padding: 8px 10px;
+    text-align: center;
+  }
+  .stat-label {
+    font-size: 8px;
+    color: var(--text-dim);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 2px;
+  }
+  .stat-value {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .stat-value.pos { color: var(--green); }
+  .stat-value.neg { color: var(--red); }
+
+  /* ── LOG ── */
+  .log-section {
+    padding: 8px 14px;
+    flex: 1;
+    min-height: 80px;
+  }
+  .log-entry {
+    display: flex;
+    gap: 8px;
+    padding: 2.5px 0;
+    border-bottom: 1px solid #060d18;
+    align-items: flex-start;
+    font-size: 10px;
+    line-height: 1.4;
+  }
+  .log-time {
+    color: var(--text-dim);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .log-msg {
+    color: var(--text-dim);
+  }
+  .log-msg.fill   { color: #ffd700; }
+  .log-msg.win    { color: var(--green); }
+  .log-msg.loss   { color: var(--red); }
+  .log-msg.info   { color: var(--text-dim); }
+
+  /* ── BOTTOM SECTION ── */
+  .bottom-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+
+  .panel {
+    background: var(--bg1);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg2);
+  }
+  .panel-title {
+    font-family: 'Orbitron', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    font-weight: 700;
+    color: var(--text-bright);
+    text-transform: uppercase;
+  }
+  .panel-badge {
+    font-size: 9px;
+    padding: 2px 8px;
+    border-radius: 10px;
+    background: var(--bg3);
+    color: var(--text-dim);
+    border: 1px solid var(--border2);
+  }
+
+  .correction-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .correction-table th {
+    padding: 6px 14px;
+    font-size: 9px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg2);
+  }
+  .correction-table td {
+    padding: 7px 14px;
+    font-size: 10px;
+    color: var(--text);
+    border-bottom: 1px solid #060d18;
+    vertical-align: top;
+  }
+  .correction-table tr:last-child td { border-bottom: none; }
+  .correction-table .wr {
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: 11px;
+  }
+  .wr-good  { background: var(--green-dim); color: var(--green); }
+  .wr-ok    { background: #1a1500; color: var(--yellow); }
+  .wr-bad   { background: var(--red-dim); color: var(--red); }
+
+  .history-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .history-table th {
+    padding: 6px 12px;
+    font-size: 9px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg2);
+  }
+  .history-table td {
+    padding: 6px 12px;
+    font-size: 10px;
+    border-bottom: 1px solid #060d18;
+  }
+  .history-table tr:last-child td { border-bottom: none; }
+
+  .result-WIN  { color: var(--green); font-weight: 700; }
+  .result-LOSS { color: var(--red);   font-weight: 700; }
+  .result-SKIP { color: var(--text-dim); }
+
+  .sym-tag {
+    font-size: 9px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 3px;
+    letter-spacing: 0.5px;
+  }
+  .sym-BTC { background: #2a1800; color: var(--btc); }
+  .sym-ETH { background: #0d1630; color: var(--eth); }
+  .sym-SOL { background: #1a0d30; color: var(--sol); }
+
+  /* ── NO-CONNECTION OVERLAY ── */
+  .overlay {
+    position: fixed; inset: 0;
+    background: rgba(4,6,13,0.92);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 999;
+    gap: 16px;
+    backdrop-filter: blur(6px);
+  }
+  .overlay.hidden { display: none; }
+  .overlay-icon {
+    font-size: 48px;
+    animation: spin 2s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .overlay-text {
+    font-family: 'Orbitron', monospace;
+    font-size: 14px;
+    letter-spacing: 3px;
+    color: var(--cyan);
+  }
+  .overlay-sub { color: var(--text-dim); font-size: 11px; letter-spacing: 1px; }
+
+  /* ── FLASH ANIMATIONS ── */
+  @keyframes flash-green {
+    0%   { background: #002211; }
+    30%  { background: #004422; }
+    100% { background: inherit; }
+  }
+  @keyframes flash-red {
+    0%   { background: #220011; }
+    30%  { background: #440022; }
+    100% { background: inherit; }
+  }
+  .flash-green { animation: flash-green 0.6s ease-out; }
+  .flash-red   { animation: flash-red   0.6s ease-out; }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 1100px) {
+    .markets-row { grid-template-columns: 1fr; }
+    .bottom-row  { grid-template-columns: 1fr; }
+    .header-stats { gap: 12px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- CONNECTION OVERLAY -->
+<div class="overlay" id="overlay">
+  <div class="overlay-icon">⚡</div>
+  <div class="overlay-text">CONNECTING TO BOT</div>
+  <div class="overlay-sub">Establishing WebSocket connection...</div>
+</div>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="header-brand">
+    <div class="logo-dot"></div>
+    <div>
+      <div class="brand-title">POLYMARKET DEMO BOT</div>
+      <div class="brand-sub">BTC · ETH · SOL · PAPER TRADING ONLY</div>
+    </div>
+  </div>
+  <div class="header-stats">
+    <div class="hstat">
+      <div class="hstat-label">Balance</div>
+      <div class="hstat-value" id="h-balance">$5,000.00</div>
+    </div>
+    <div class="hstat">
+      <div class="hstat-label">Total P&amp;L</div>
+      <div class="hstat-value" id="h-pnl">$0.00</div>
+    </div>
+    <div class="hstat">
+      <div class="hstat-label">Return</div>
+      <div class="hstat-value" id="h-return">0.00%</div>
+    </div>
+    <div class="live-badge"><div class="dot"></div> LIVE</div>
+  </div>
+</header>
+
+<!-- MATH BAR -->
+<div class="math-bar">
+  <div class="math-item">
+    <div class="math-label">Entry Price</div>
+    <div class="math-value" id="mb-entry">$0.0200</div>
+  </div>
+  <div class="math-item">
+    <div class="math-label">Shares / Side</div>
+    <div class="math-value">500</div>
+  </div>
+  <div class="math-item">
+    <div class="math-label">Entry Cost / Side</div>
+    <div class="math-value yellow">$10.00</div>
+  </div>
+  <div class="math-item">
+    <div class="math-label">Take Profit</div>
+    <div class="math-value" id="mb-tp">$0.0400</div>
+  </div>
+  <div class="math-item">
+    <div class="math-label">TP Revenue</div>
+    <div class="math-value yellow">$20.00</div>
+  </div>
+  <div class="math-item">
+    <div class="math-label">Profit / Win</div>
+    <div class="math-value green">+$10.00</div>
+  </div>
+  <div class="math-item">
+    <div class="math-label">Risk : Reward</div>
+    <div class="math-value">1 : 1</div>
+  </div>
+  <div class="math-item">
+    <div class="math-label">Window</div>
+    <div class="math-value">5 MIN</div>
+  </div>
+</div>
+
+<!-- MARKETS -->
+<div class="main">
+  <div class="markets-row" id="markets-row"></div>
+
+  <!-- BOTTOM ROW -->
+  <div class="bottom-row">
+    <!-- SELF-CORRECTION LOG -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">🧠 Self-Correction Engine</div>
+        <div class="panel-badge" id="sc-count">0 reviews</div>
+      </div>
+      <table class="correction-table">
+        <thead>
+          <tr>
+            <th>Time</th>
+            <th>W#</th>
+            <th>Win Rate</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="sc-body">
+          <tr><td colspan="4" style="color:var(--text-dim); text-align:center; padding:18px;">
+            First review after 5 windows...
+          </td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- TRADE HISTORY -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">📋 Trade History</div>
+        <div class="panel-badge" id="hist-count">0 trades</div>
+      </div>
+      <table class="history-table">
+        <thead>
+          <tr>
+            <th>Time</th>
+            <th>Pair</th>
+            <th>Side</th>
+            <th>Result</th>
+            <th>Hold</th>
+            <th>P&amp;L</th>
+          </tr>
+        </thead>
+        <tbody id="hist-body">
+          <tr><td colspan="6" style="color:var(--text-dim); text-align:center; padding:18px;">
+            Waiting for first fill...
+          </td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─────────────────────────────────────────────
+//  WEBSOCKET
+// ─────────────────────────────────────────────
+let state = null;
+let allHistory = [];
+const WS_URL = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host;
+
+function connect() {
+  const ws = new WebSocket(WS_URL);
+
+  ws.onopen = () => {
+    document.getElementById('overlay').classList.add('hidden');
+    console.log('WS connected');
+  };
+
+  ws.onmessage = e => {
+    const msg = JSON.parse(e.data);
+    if (msg.type === 'STATE') {
+      state = msg;
+      renderAll(msg);
+    }
+  };
+
+  ws.onclose = () => {
+    document.getElementById('overlay').classList.remove('hidden');
+    setTimeout(connect, 2000);
+  };
+
+  ws.onerror = () => ws.close();
+}
+
+connect();
+
+// ─────────────────────────────────────────────
+//  RENDER
+// ─────────────────────────────────────────────
+function renderAll(s) {
+  // Header
+  const pnl    = s.totalPnl;
+  const ret    = ((pnl / s.startBal) * 100).toFixed(2);
+  const pnlEl  = document.getElementById('h-pnl');
+  const retEl  = document.getElementById('h-return');
+  document.getElementById('h-balance').textContent = fmt$(s.balance);
+  pnlEl.textContent = (pnl >= 0 ? '+' : '') + fmt$(pnl);
+  pnlEl.className   = 'hstat-value ' + (pnl >= 0 ? 'pos' : 'neg');
+  retEl.textContent = (pnl >= 0 ? '+' : '') + ret + '%';
+  retEl.className   = 'hstat-value ' + (pnl >= 0 ? 'pos' : 'neg');
+
+  document.getElementById('mb-entry').textContent = '$' + s.config.entryPrice.toFixed(4);
+  document.getElementById('mb-tp').textContent    = '$' + s.config.tpPrice.toFixed(4);
+
+  // Markets
+  const row = document.getElementById('markets-row');
+  s.markets.forEach(m => {
+    let card = document.getElementById('card-' + m.symbol);
+    if (!card) {
+      card = buildCard(m);
+      row.appendChild(card);
+    }
+    updateCard(card, m, s.config);
+  });
+
+  // Self-correction
+  renderSelfCorrection(s.selfCorrectionLog);
+
+  // History
+  s.markets.forEach(m => {
+    m.history.forEach(h => {
+      const key = m.symbol + h.window + h.result;
+      if (!allHistory.find(x => x.key === key)) {
+        allHistory.unshift({ ...h, symbol: m.symbol, key });
+      }
+    });
+  });
+  if (allHistory.length > 30) allHistory = allHistory.slice(0, 30);
+  renderHistory();
+}
+
+// ─────────────────────────────────────────────
+//  BUILD CARD (once per pair)
+// ─────────────────────────────────────────────
+function buildCard(m) {
+  const cls = m.symbol.toLowerCase();
+  const div = document.createElement('div');
+  div.className = `card ${cls}`;
+  div.id = 'card-' + m.symbol;
+
+  div.innerHTML = `
+    <div class="card-header">
+      <div class="pair-info">
+        <div class="pair-symbol" style="color:${m.color}">${m.symbol}</div>
+        <div class="pair-market">${m.market}</div>
+      </div>
+      <div class="card-header-right">
+        <span class="state-badge state-SEARCHING" id="state-${m.symbol}">SEARCHING</span>
+        <div style="font-size:10px; color:var(--text-dim)" id="trade-info-${m.symbol}"></div>
+      </div>
+    </div>
+
+    <div class="chart-wrap">
+      <canvas id="chart-${m.symbol}" height="72"></canvas>
+    </div>
+
+    <div class="price-board">
+      <div class="price-cell">
+        <div class="price-cell-label">YES (UP)</div>
+        <div class="price-main yes" id="yes-price-${m.symbol}">0.0000</div>
+        <div class="price-change" id="yes-chg-${m.symbol}"></div>
+        <div class="bid-ask">
+          <span>BID: <span class="bid" id="yes-bid-${m.symbol}">—</span></span>
+          <span>ASK: <span class="ask" id="yes-ask-${m.symbol}">—</span></span>
+        </div>
+      </div>
+      <div class="price-cell">
+        <div class="price-cell-label">NO (DOWN)</div>
+        <div class="price-main no" id="no-price-${m.symbol}">0.0000</div>
+        <div class="price-change" id="no-chg-${m.symbol}"></div>
+        <div class="bid-ask">
+          <span>BID: <span class="bid" id="no-bid-${m.symbol}">—</span></span>
+          <span>ASK: <span class="ask" id="no-ask-${m.symbol}">—</span></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="countdown-row">
+      <div class="win-num">WINDOW <span id="win-num-${m.symbol}">#1</span></div>
+      <div style="flex:1; padding: 0 10px;">
+        <div style="display:flex;justify-content:space-between;margin-bottom:3px;">
+          <span style="font-size:9px;color:var(--text-dim)">5:00</span>
+          <span style="font-size:9px;color:var(--cyan)" id="win-time-${m.symbol}">5:00</span>
+          <span style="font-size:9px;color:var(--text-dim)">0:00</span>
+        </div>
+        <div class="window-progress">
+          <div class="window-progress-fill" id="win-bar-${m.symbol}" style="width:100%;background:${m.color}"></div>
+        </div>
+      </div>
+      <svg class="timer-svg" viewBox="0 0 36 36">
+        <circle class="timer-bg" cx="18" cy="18" r="15.9"/>
+        <circle class="timer-arc" id="timer-arc-${m.symbol}" cx="18" cy="18" r="15.9"
+          stroke="${m.color}" stroke-dasharray="100 100"
+          transform="rotate(-90 18 18)"/>
+        <text class="timer-text" x="18" y="22" text-anchor="middle" id="timer-txt-${m.symbol}">5:00</text>
+      </svg>
+    </div>
+
+    <div class="orders-section">
+      <div class="section-title">Active Orders</div>
+      <div id="orders-${m.symbol}"></div>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-cell">
+        <div class="stat-label">P&amp;L</div>
+        <div class="stat-value" id="pnl-${m.symbol}">$0.00</div>
+      </div>
+      <div class="stat-cell">
+        <div class="stat-label">Trades</div>
+        <div class="stat-value" id="trades-${m.symbol}">0</div>
+      </div>
+      <div class="stat-cell">
+        <div class="stat-label">Win Rate</div>
+        <div class="stat-value" id="wr-${m.symbol}">—</div>
+      </div>
+      <div class="stat-cell">
+        <div class="stat-label">Skipped</div>
+        <div class="stat-value" id="skip-${m.symbol}">0</div>
+      </div>
+    </div>
+
+    <div class="log-section">
+      <div class="section-title">Activity Log</div>
+      <div id="log-${m.symbol}"></div>
+    </div>
+  `;
+  return div;
+}
+
+// ─────────────────────────────────────────────
+//  UPDATE CARD
+// ─────────────────────────────────────────────
+function updateCard(card, m, cfg) {
+  // State
+  const stateEl = document.getElementById('state-' + m.symbol);
+  stateEl.textContent = m.state.replace('_', ' ');
+  stateEl.className = 'state-badge state-' + m.state;
+  card.className = `card ${m.symbol.toLowerCase()} state-${m.state}`;
+
+  // Trade info
+  const trInfo = document.getElementById('trade-info-' + m.symbol);
+  if (m.trade) {
+    const unrealized = m.state === 'LONG_YES'
+      ? ((m.yesBid - m.trade.entryPrice) * m.trade.shares).toFixed(2)
+      : ((m.noBid  - m.trade.entryPrice) * m.trade.shares).toFixed(2);
+    const color = unrealized >= 0 ? 'var(--green)' : 'var(--red)';
+    trInfo.innerHTML = `Unrealized: <span style="color:${color}">${unrealized >= 0 ? '+' : ''}$${unrealized}</span>`;
+  } else {
+    trInfo.textContent = '';
+  }
+
+  // YES price
+  const yesDelta  = m.yesPrice - m.prevYesPrice;
+  const yesChgPct = m.prevYesPrice > 0 ? (yesDelta / m.prevYesPrice * 100).toFixed(2) : '0.00';
+  const yesPriceEl = document.getElementById('yes-price-' + m.symbol);
+  const yesChgEl  = document.getElementById('yes-chg-' + m.symbol);
+  yesPriceEl.textContent = m.yesPrice.toFixed(4);
+  yesPriceEl.className   = 'price-main yes' + (yesDelta < 0 ? ' down' : '');
+  yesChgEl.textContent   = (yesDelta >= 0 ? '▲ +' : '▼ ') + yesChgPct + '%';
+  yesChgEl.className     = 'price-change ' + (yesDelta >= 0 ? 'pos' : 'neg');
+  document.getElementById('yes-bid-' + m.symbol).textContent = m.yesBid.toFixed(4);
+  document.getElementById('yes-ask-' + m.symbol).textContent = m.yesAsk.toFixed(4);
+
+  // NO price
+  const noPrice  = m.noPrice;
+  const noPrev   = +(1 - m.prevYesPrice).toFixed(4);
+  const noDelta  = noPrice - noPrev;
+  const noChgPct = noPrev > 0 ? (noDelta / noPrev * 100).toFixed(2) : '0.00';
+  const noPriceEl = document.getElementById('no-price-' + m.symbol);
+  const noChgEl   = document.getElementById('no-chg-' + m.symbol);
+  noPriceEl.textContent = noPrice.toFixed(4);
+  noPriceEl.className   = 'price-main no' + (noDelta > 0 ? ' up' : '');
+  noChgEl.textContent   = (noDelta >= 0 ? '▲ +' : '▼ ') + noChgPct + '%';
+  noChgEl.className     = 'price-change ' + (noDelta >= 0 ? 'pos' : 'neg');
+  document.getElementById('no-bid-' + m.symbol).textContent = m.noBid.toFixed(4);
+  document.getElementById('no-ask-' + m.symbol).textContent = m.noAsk.toFixed(4);
+
+  // Countdown
+  const rem    = m.windowRemaining;
+  const pct    = Math.max(0, Math.min(100, rem / (5 * 60 * 1000) * 100));
+  const mm     = Math.floor(rem / 60000);
+  const ss     = Math.floor((rem % 60000) / 1000);
+  const timeStr = `${mm}:${ss.toString().padStart(2,'0')}`;
+  document.getElementById('win-num-' + m.symbol).textContent = '#' + m.windowNumber;
+  document.getElementById('win-time-' + m.symbol).textContent = timeStr;
+  document.getElementById('timer-txt-' + m.symbol).textContent = timeStr;
+  document.getElementById('win-bar-' + m.symbol).style.width = pct + '%';
+  const arc = document.getElementById('timer-arc-' + m.symbol);
+  const circumference = 100;
+  arc.setAttribute('stroke-dasharray', (pct) + ' ' + (100 - pct));
+
+  // Orders
+  renderOrders(m, cfg);
+
+  // Chart
+  drawChart(m);
+
+  // Stats
+  const pnlEl = document.getElementById('pnl-' + m.symbol);
+  pnlEl.textContent = (m.pnl >= 0 ? '+' : '') + fmt$(m.pnl);
+  pnlEl.className = 'stat-value ' + (m.pnl >= 0 ? 'pos' : m.pnl < 0 ? 'neg' : '');
+  document.getElementById('trades-' + m.symbol).textContent = m.totalTrades;
+  const wrEl = document.getElementById('wr-' + m.symbol);
+  wrEl.textContent = m.totalTrades > 0 ? m.winRate + '%' : '—';
+  wrEl.className = 'stat-value ' + (m.winRate >= 50 ? 'pos' : m.winRate > 0 ? 'neg' : '');
+  document.getElementById('skip-' + m.symbol).textContent = m.skipped;
+
+  // Log
+  const logEl = document.getElementById('log-' + m.symbol);
+  logEl.innerHTML = m.log.map(l => `
+    <div class="log-entry">
+      <span class="log-time">${l.time}</span>
+      <span class="log-msg ${l.type}">${l.message}</span>
+    </div>
+  `).join('');
+}
+
+// ─────────────────────────────────────────────
+//  RENDER ORDERS
+// ─────────────────────────────────────────────
+function renderOrders(m, cfg) {
+  const el = document.getElementById('orders-' + m.symbol);
+  const o  = m.orders;
+  let html = '';
+
+  if (o.yesBuy) {
+    html += orderRow('BUY', 'YES', o.yesBuy.price, o.yesBuy.shares, o.yesBuy.status);
+  }
+  if (o.noBuy) {
+    html += orderRow('BUY', 'NO', o.noBuy.price, o.noBuy.shares, o.noBuy.status);
+  }
+  if (o.yesSell) {
+    html += orderRow('SELL TP', 'YES', o.yesSell.price, o.yesSell.shares, o.yesSell.status);
+  }
+  if (o.noSell) {
+    html += orderRow('SELL TP', 'NO', o.noSell.price, o.noSell.shares, o.noSell.status);
+  }
+
+  el.innerHTML = html;
+}
+
+function orderRow(action, side, price, qty, status) {
+  const sideClass = side === 'YES' ? 'side-yes' : action.includes('TP') ? 'side-tp' : 'side-no';
+  return `
+    <div class="order-row">
+      <div class="order-label">
+        <span class="side-tag ${sideClass}">${action} ${side}</span>
+      </div>
+      <div class="order-price">$${price.toFixed(4)}</div>
+      <div class="order-qty">${qty} shrs</div>
+      <div class="order-status status-${status}">${status}</div>
+    </div>
+  `;
+}
+
+// ─────────────────────────────────────────────
+//  CANVAS CHART
+// ─────────────────────────────────────────────
+const canvasCtxCache = {};
+
+function drawChart(m) {
+  const canvas = document.getElementById('chart-' + m.symbol);
+  if (!canvas) return;
+
+  // Set actual pixel dimensions
+  const W = canvas.offsetWidth * window.devicePixelRatio || 300;
+  const H = 72 * window.devicePixelRatio || 72;
+  if (canvas.width !== W || canvas.height !== H) {
+    canvas.width  = W;
+    canvas.height = H;
+  }
+
+  const ctx = canvas.getContext('2d');
+  const dpr = window.devicePixelRatio || 1;
+  ctx.clearRect(0, 0, W, H);
+
+  const data    = m.priceHistory;
+  const n       = data.length;
+  const entry   = 0.02;
+  const tp      = state ? state.config.tpPrice : 0.04;
+  const minP    = Math.max(0, Math.min(...data, entry) - 0.01);
+  const maxP    = Math.min(1, Math.max(...data, tp) + 0.01);
+  const range   = maxP - minP || 0.01;
+
+  const xStep = W / Math.max(n - 1, 1);
+
+  function yPos(val) {
+    return H - ((val - minP) / range) * H;
+  }
+
+  // Reference lines
+  function drawRefLine(val, color, label) {
+    const y = yPos(val);
+    ctx.beginPath();
+    ctx.setLineDash([3 * dpr, 4 * dpr]);
+    ctx.strokeStyle = color;
+    ctx.lineWidth   = dpr;
+    ctx.moveTo(0, y);
+    ctx.lineTo(W, y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = color;
+    ctx.font = `${9 * dpr}px JetBrains Mono, monospace`;
+    ctx.fillText(label, 4 * dpr, y - 2 * dpr);
+  }
+
+  drawRefLine(entry, '#ff335588', `ENTRY $${entry.toFixed(2)}`);
+  drawRefLine(tp,    '#00ff8888', `TP $${tp.toFixed(2)}`);
+
+  // Price line gradient fill
+  const grad = ctx.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, m.color + '44');
+  grad.addColorStop(1, m.color + '00');
+
+  ctx.beginPath();
+  data.forEach((v, i) => {
+    const x = i * xStep;
+    const y = yPos(v);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  const lastX = (n - 1) * xStep;
+  ctx.lineTo(lastX, H);
+  ctx.lineTo(0, H);
+  ctx.closePath();
+  ctx.fillStyle = grad;
+  ctx.fill();
+
+  // Price line stroke
+  ctx.beginPath();
+  data.forEach((v, i) => {
+    const x = i * xStep;
+    const y = yPos(v);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.strokeStyle = m.color;
+  ctx.lineWidth   = 1.5 * dpr;
+  ctx.setLineDash([]);
+  ctx.stroke();
+
+  // Current price dot
+  if (n > 0) {
+    const cx = (n - 1) * xStep;
+    const cy = yPos(data[n - 1]);
+    ctx.beginPath();
+    ctx.arc(cx, cy, 3 * dpr, 0, Math.PI * 2);
+    ctx.fillStyle = m.color;
+    ctx.fill();
+  }
+}
+
+// ─────────────────────────────────────────────
+//  SELF-CORRECTION TABLE
+// ─────────────────────────────────────────────
+function renderSelfCorrection(log) {
+  document.getElementById('sc-count').textContent = log.length + ' reviews';
+  if (!log || log.length === 0) return;
+  const body = document.getElementById('sc-body');
+  body.innerHTML = log.map(entry => {
+    const wr   = parseFloat(entry.winRate);
+    const cls  = wr >= 60 ? 'wr-good' : wr >= 40 ? 'wr-ok' : 'wr-bad';
+    return `
+      <tr>
+        <td style="color:var(--text-dim)">${entry.ts}</td>
+        <td>#${entry.window}</td>
+        <td><span class="wr ${cls}">${entry.winRate}%</span></td>
+        <td style="color:var(--text-dim);font-size:9px;max-width:260px">${entry.action}</td>
+      </tr>
+    `;
+  }).join('');
+}
+
+// ─────────────────────────────────────────────
+//  HISTORY TABLE
+// ─────────────────────────────────────────────
+function renderHistory() {
+  const body = document.getElementById('hist-body');
+  document.getElementById('hist-count').textContent = allHistory.length + ' trades';
+  if (allHistory.length === 0) return;
+  body.innerHTML = allHistory.map(h => {
+    const pnlStr  = (h.pnl >= 0 ? '+' : '') + fmt$(h.pnl);
+    const pnlCls  = h.pnl >= 0 ? 'pos' : 'neg';
+    const holdStr = h.holdTime >= 60
+      ? Math.floor(h.holdTime / 60) + 'm ' + (h.holdTime % 60) + 's'
+      : h.holdTime + 's';
+    return `
+      <tr>
+        <td style="color:var(--text-dim)">${h.time}</td>
+        <td><span class="sym-tag sym-${h.symbol}">${h.symbol}</span></td>
+        <td>${h.side}</td>
+        <td class="result-${h.result}">${h.result}</td>
+        <td style="color:var(--text-dim)">${holdStr}</td>
+        <td class="stat-value ${pnlCls}" style="font-size:11px">${pnlStr}</td>
+      </tr>
+    `;
+  }).join('');
+}
+
+// ─────────────────────────────────────────────
+//  HELPERS
+// ─────────────────────────────────────────────
+function fmt$(n) {
+  return '$' + Math.abs(n).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',') * (n < 0 ? -1 : 1);
+}
+function fmt$(n) {
+  const abs = Math.abs(n).toFixed(2);
+  const formatted = abs.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return (n < 0 ? '-$' : '$') + formatted;
+}
+</script>
+</body>
+</html>
